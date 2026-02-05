@@ -1,0 +1,17 @@
+# Private config
+config.yaml
+
+# IDE
+.idea/
+*.iml
+
+# Data & outputs
+*.tif
+*.zip
+SplitterRUN/
+WORK/
+DOWNLOAD/
+
+# Python cache
+__pycache__/
+*.pyc

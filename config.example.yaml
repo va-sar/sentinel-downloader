@@ -1,0 +1,26 @@
+# ----------------------------
+# Make a copy of this file named `config.yaml` and fill in your details.
+# ----------------------------
+
+# Choose which collection to download
+collection: "SENTINEL-1"  # options: "SENTINEL-1" or "SENTINEL-2"
+
+credentials:
+  username: "your_cdse_email@example.com"   # ← your Copernicus Data Space Ecosystem account email
+  password: "your_secure_password"          # ← your password
+
+paths:
+  # Use absolute or relative paths. Forward slashes (/) work on Windows too.
+  geojson_s1: "path/to/your/sentinel1_aoi.geojson"
+  geojson_s2: "path/to/your/sentinel2_aoi.geojson"
+  output_base: "path/to/output/directory"
+
+sentinel1:
+  product_type: "GRD"    # options: "GRD" (detected) or "SLC" (complex)
+  start_date: "2023-01-01T00:00:00.000Z"
+  end_date: "2023-12-31T00:00:00.000Z"
+
+sentinel2:
+  start_date: "2023-01-01T00:00:00.000Z"
+  end_date: "2023-12-31T00:00:00.000Z"
+  max_cloud_cover: 1    # percentage (0–100)

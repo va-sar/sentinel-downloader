@@ -1,4 +1,3 @@
-# Import necessary libraries
 import requests
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -8,13 +7,22 @@ import rasterio
 import numpy as np
 from PIL import Image
 import geopandas as gpd
+import os
 
 # Base URL of the product catalogue
 catalogue_odata_url = "https://catalogue.dataspace.copernicus.eu/odata/v1"
 
-# User-defined variables
-output_folder = Path("D:\Sentinel-2\WORK\DOWNLOAD")  # Define your output folder here
-geojson_file = Path(r"D:\Sentinel-2\WORK\ROI\balaton_4326.geojson")  # Path to your AOI GeoJSON file
+username = os.getenv("CDSE_USERNAME")
+password = os.getenv("CDSE_PASSWORD")
+
+geojson_file = Path(os.getenv("GEOJSON_FILE"))
+output_folder = Path(os.getenv("OUTPUT_BASE"))
+
+search_period_start = os.getenv("START_DATE")
+search_period_end = os.getenv("END_DATE")
+max_cloud_cover = int(os.getenv("MAX_CLOUD_COVER", 1))  # default 10 if not set
+
+
 # Create RUNS directory with a timestamped subdirectory
 runs_dir = Path("D:\Sentinel-2\WORK\DOWNLOAD\RUNS")
 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -23,7 +31,7 @@ timestamped_dir.mkdir(parents=True, exist_ok=True)
 
 
 gdf = gpd.read_file(geojson_file)
-max_cloud_cover = 1
+# max_cloud_cover = 1
 
 # Ensure the output folder exists
 output_folder.mkdir(parents=True, exist_ok=True)
@@ -45,8 +53,7 @@ print(f"AOI Footprint: {footprint}")
 # Search parameters
 collection_name = "SENTINEL-2"
 product_type = "S2MSI1C"
-search_period_start = "2020-01-01T00:00:00.000Z"
-search_period_end = "2025-12-12T00:00:00.000Z"
+
 
 # Build and check the search query
 search_query = (
@@ -68,10 +75,6 @@ result = pd.DataFrame.from_dict(response["value"])
 
 # Print the first 3 results
 print(result.head())
-
-# Copernicus Data Space Ecosystem credentials
-username = 'va.tokarev@protonmail.com'  # Replace with your actual username
-password = 'Giant_Penis2cm'  # Replace with your actual password
 
 # Get authentication token
 auth_server_url = "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"
@@ -182,85 +185,3 @@ for index, row in result.iterrows():
 
     print(f"True color image saved to: {output_jpg}")
 
-
-# # Download the manifest file
-# manifest_url = f"{catalogue_odata_url}/Products({product_identifier})/Nodes({product_name})/Nodes(MTD_MSIL1C.xml)/$value"
-#
-# response = session.get(manifest_url, allow_redirects=False)
-# while response.status_code in (301, 302, 303, 307):
-#     manifest_url = response.headers["Location"]
-#     response = session.get(manifest_url, allow_redirects=False)
-#
-# file = session.get(manifest_url, verify=False, allow_redirects=True)
-#
-# # Save the manifest file
-# outfile = output_folder / "MTD_MSIL1C.xml"
-# outfile.write_bytes(file.content)
-# print(f"Manifest file saved to: {outfile}")
-#
-#
-# # Parse the manifest file and get band locations
-# tree = ET.parse(str(outfile))
-# root = tree.getroot()
-#
-# band_location = []
-# band_location.append(f"{product_name}/{root[0][0][12][0][0][1].text}.jp2".split("/"))
-# band_location.append(f"{product_name}/{root[0][0][12][0][0][2].text}.jp2".split("/"))
-# band_location.append(f"{product_name}/{root[0][0][12][0][0][3].text}.jp2".split("/"))
-#
-# print(f"Band locations: {band_location}")
-#
-# # Download bands
-# bands = []
-# for band_file in band_location:
-#     url = (
-#         f"{catalogue_odata_url}/Products({product_identifier})"
-#         f"/Nodes({product_name})"
-#         f"/Nodes({band_file[1]})"
-#         f"/Nodes({band_file[2]})"
-#         f"/Nodes({band_file[3]})"
-#         f"/Nodes({band_file[4]})/$value"
-#     )
-#
-#     response = session.get(url, allow_redirects=False)
-#     while response.status_code in (301, 302, 303, 307):
-#         url = response.headers["Location"]
-#         response = session.get(url, allow_redirects=False)
-#
-#     file = session.get(url, verify=False, allow_redirects=True)
-#
-#     # Save the band file
-#     outfile = output_folder / band_file[4]
-#     outfile.write_bytes(file.content)
-#     bands.append(str(outfile))
-#     print(f"Saved: {band_file[4]}")
-#
-#
-# # Map the bands to their respective channels
-# band_blue = rasterio.open(bands[0], driver="JP2OpenJPEG")   # Band 2 (Blue)
-# band_green = rasterio.open(bands[1], driver="JP2OpenJPEG")   # Band 3 (Green)
-# band_red = rasterio.open(bands[2], driver="JP2OpenJPEG")   # Band 4 (Red)
-#
-# # Read the pixel data for each band
-# blue = band_blue.read(1)
-# green = band_green.read(1)
-# red = band_red.read(1)
-#
-# # Normalize pixel values and apply gain
-# gain = 2
-# red_n = np.clip(red * gain / 10000, 0, 1)
-# green_n = np.clip(green * gain / 10000, 0, 1)
-# blue_n = np.clip(blue * gain / 10000, 0, 1)
-#
-# # Create composite image
-# rgb_composite_n = np.dstack((red_n, green_n, blue_n))
-#
-# # Scale pixel values to [0, 255] and convert to uint8
-# rgb_scaled = (rgb_composite_n * 255).astype(np.uint8)
-#
-# # Save the RGB composite as a JPG file
-# timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-# output_jpg = output_folder / f"Sentinel2_true_color{timestamp}.tiff"
-# Image.fromarray(rgb_scaled).save(output_jpg, format="TIFF")
-#
-# print(f"True color image saved to: {output_jpg}")
