@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image
 import geopandas as gpd
 import os
+import sys
 
 # Base URL of the product catalogue
 catalogue_odata_url = "https://catalogue.dataspace.copernicus.eu/odata/v1"
@@ -73,9 +74,13 @@ print(f"Search Query: {search_query}")
 response = requests.get(search_query).json()
 result = pd.DataFrame.from_dict(response["value"])
 
-# Print the first 3 results
+# Print the results
 print(result.head())
 
+if "value" not in response or not response["value"]:
+        print("⚠️ No products found for your query.")
+        print("💡 Tips: Try widening the time window, checking AOI, or verifying filters.")
+        sys.exit(1)
 # Get authentication token
 auth_server_url = "https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token"
 data = {

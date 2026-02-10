@@ -33,6 +33,7 @@ def main():
         start = config["sentinel2"]["start_date"]
         end = config["sentinel2"]["end_date"]
         cloud_cover = config["sentinel2"]["max_cloud_cover"]
+        product_type = None
 
     # Prepare environment variables
     env = os.environ.copy()
@@ -43,10 +44,11 @@ def main():
         "OUTPUT_BASE": config["paths"]["output_base"],
         "START_DATE": start,
         "END_DATE": end,
-        "PRODUCT_TYPE": product_type,
     })
     if cloud_cover is not None:
         env["MAX_CLOUD_COVER"] = str(cloud_cover)
+    if product_type is not None:
+        env["PRODUCT_TYPE"] = str(product_type)
 
     # Run selected script
     print(f"Running {script} (collection: {collection})...")
